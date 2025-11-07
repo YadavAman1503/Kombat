@@ -1,0 +1,1707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KombatLink - Find Your Trainer</title>
+    <!-- Tailwind CSS --><script src="https://cdn.tailwindcss.com"></script>
+    <!-- Inter Font --><link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome for icons --><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Simple star rating display */
+        .star-rating .fa-star {
+            color: #e2e8f0; /* gray-300 */
+        }
+        .star-rating .fa-star.text-yellow-400 {
+            color: #facc15;
+        }
+        /* Custom scrollbar */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 8px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f5f9; /* gray-100 */
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1; /* gray-300 */
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8; /* gray-400 */
+        }
+        /* Payment Modal */
+        .modal-backdrop {
+            background-color: rgba(0, 0, 0, 0.5);
+        }
+        /* Specialty Tag Input */
+        .tag {
+            display: inline-flex;
+            align-items: center;
+            background-color: #e0e7ff; /* indigo-100 */
+            color: #3730a3; /* indigo-800 */
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.875rem;
+            font-weight: 500;
+            margin-right: 0.5rem;
+            margin-bottom: 0.5rem;
+        }
+        .tag-remove {
+            margin-left: 0.5rem;
+            color: #4f46e5; /* indigo-600 */
+            cursor: pointer;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-900">
+
+    <!-- 
+        APP STRUCTURE:
+        - Header (Nav)
+        - Main Content (views are toggled with JS)
+          - Auth View (#auth-view)
+          - Browse Trainers View (#browse-view)
+          - Profile Edit View (#profile-edit-view)
+          - Trainer Detail View (#trainer-detail-view)
+          - Trainer Bookings View (#trainer-bookings-view)
+          - Client Training Log View (#client-log-view) - NEW
+        - Message Toast/Modal (#message-toast)
+        - Payment Modal (#payment-modal)
+    --><!-- Header --><nav class="bg-white shadow-md sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex">
+                    <div class="flex-shrink-0 flex items-center">
+                        <i class="fas fa-fist-raised text-2xl text-red-600"></i>
+                        <span class="font-bold text-xl ml-2">KombatLink</span>
+                    </div>
+                </div>
+                <div class="flex items-center">
+                    <!-- This content changes based on auth state --><div id="user-info" class="hidden flex items-center">
+                        <span class="text-sm text-gray-600 mr-4">Welcome, <span id="user-greeting" class="font-medium"></span></span>
+                        <button id="profile-button" class="bg-gray-200 text-gray-800 px-4 py-2 rounded-lg text-sm font-medium hover:bg-gray-300 mr-2">My Profile</button>
+                        <button id="training-log-button" class="hidden bg-purple-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-purple-700 mr-2">My Training Log</button> 
+                        <button id="bookings-button" class="hidden bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 mr-2">Bookings</button> 
+                        <button id="browse-button" class="hidden bg-red-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-red-700 mr-2">Browse</button>
+                        <button id="logout-button" class="bg-gray-800 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-gray-700">Logout</button>
+                    </div>
+                    <div id="auth-buttons" class="flex">
+                        <button onclick="showView('auth-view')" class="text-gray-600 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-medium">Login</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content Area --><main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+        <!-- ===== Auth View ===== --><div id="auth-view" class="max-w-md mx-auto bg-white rounded-lg shadow-xl p-8">
+            <h2 id="auth-title" class="text-2xl font-bold text-center text-gray-800 mb-6">Welcome Back</h2>
+            
+            <form id="auth-form">
+                <div class="mb-4">
+                    <label for="email" class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                    <input type="email" id="email" required class="w-full px-4 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-red-500" placeholder="you@example.com">
+                </div>
+                <div class="mb-4">
+                    <label for="password" class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+                    <input type="password" id="password" required class="w-full px-4 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-red-500" placeholder="••••••••">
+                </div>
+
+                <!-- Registration-only fields --><div id="register-fields" class="hidden">
+                    <div class="mb-4">
+                        <label for="name" class="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
+                        <input type="text" id="name" class="w-full px-4 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-red-500" placeholder="Jane Doe">
+                    </div>
+                    <div class="mb-4">
+                        <label for="contactNumber" class="block text-sm font-medium text-gray-700 mb-1">Contact Number</label>
+                        <input type="tel" id="contactNumber" class="w-full px-4 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-red-500" placeholder="9876543210">
+                    </div>
+                    <div class="mb-6">
+                        <span class="block text-sm font-medium text-gray-700 mb-2">Register as a:</span>
+                        <div class="flex gap-4">
+                            <label class="flex items-center p-3 border border-gray-300 rounded-lg flex-1 cursor-pointer hover:bg-gray-50">
+                                <input type="radio" name="role" value="client" class="text-red-600 focus:ring-red-500" checked>
+                                <span class="ml-3 font-medium">Client</span>
+                            </label>
+                            <label class="flex items-center p-3 border border-gray-300 rounded-lg flex-1 cursor-pointer hover:bg-gray-50">
+                                <input type="radio" name="role" value="trainer" class="text-red-600 focus:ring-red-500">
+                                <span class="ml-3 font-medium">Trainer</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" id="auth-submit-button" class="w-full bg-red-600 text-white py-3 rounded-lg font-semibold shadow-lg hover:bg-red-700 transition duration-300">Login</button>
+            </form>
+            
+            <p class="text-center text-sm text-gray-600 mt-6">
+                <span id="auth-toggle-text">Don't have an account?</span>
+                <button id="auth-toggle-button" class="font-medium text-red-600 hover:text-red-500">Register</button>
+            </p>
+        </div>
+
+        <!-- ===== Browse Trainers View ===== --><div id="browse-view" class="hidden">
+            <h2 class="text-3xl font-bold text-gray-800 mb-6">Find Your Trainer</h2>
+            
+            <!-- Filter Bar --><div class="bg-white p-4 rounded-lg shadow-md mb-6 flex flex-col md:flex-row gap-4">
+                <input type="text" id="filter-location" class="flex-1 px-4 py-2 border border-gray-300 rounded-lg" placeholder="Location (e.g., 'New York')">
+                <!-- NEW: Specialty Tag Filter -->
+                <input type="text" id="filter-specialty" class="flex-1 px-4 py-2 border border-gray-300 rounded-lg" placeholder="Specialty (e.g., 'Boxing')">
+                <select id="filter-level" class="flex-1 px-4 py-2 border border-gray-300 rounded-lg bg-white">
+                    <option value="">All Competitive Levels</option>
+                    <option value="amateur">Amateur</option>
+                    <option value="professional">Professional</option>
+                    <option value="national">National</option>
+                    <option value="international">International</option>
+                </select>
+                <button id="filter-button" class="bg-red-600 text-white px-6 py-2 rounded-lg font-medium hover:bg-red-700">Filter</button>
+            </div>
+
+            <!-- Trainer Grid --><div id="trainer-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Trainer cards will be injected here by JS --><p id="no-trainers-msg" class="text-gray-600">Loading trainers...</p>
+            </div>
+        </div>
+
+        <!-- ===== Unified Profile Edit View (for Trainers & Clients) ===== --><div id="profile-edit-view" class="hidden max-w-3xl mx-auto bg-white rounded-lg shadow-xl p-8">
+            <h2 class="text-2xl font-bold text-gray-800 mb-6">Edit Your Profile</h2>
+            <form id="profile-form">
+                <!-- Common Fields for All Users --><div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
+                        <input type="text" id="profile-name" class="w-full px-4 py-2 border border-gray-300 rounded-lg" placeholder="Aman Yadav">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Contact Number</label>
+                        <input type="tel" id="profile-contactNumber" class="w-full px-4 py-2 border border-gray-300 rounded-lg" placeholder="9876543210">
+                    </div>
+                </div>
+                
+                <!-- Trainer-Only Fields --><div id="trainer-fields" class="hidden grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+                    <hr class="md:col-span-2 my-2">
+                    <h3 class="md:col-span-2 text-lg font-semibold text-gray-700">Trainer Information</h3>
+                    
+                    <div class="md:col-span-2">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Profile Image URL</label>
+                        <input type="url" id="profile-imageUrl" class="w-full px-4 py-2 border border-gray-300 rounded-lg" placeholder="https://example.com/image.png">
+                    </div>
+
+                    <!-- NEW: Video Upload -->
+                    <div class="md:col-span-2">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Upload 15s Video Clip</label>
+                        <input type="file" id="profile-videoUpload" accept="video/mp4,video/quicktime" class="w-full text-sm text-gray-500
+                            file:mr-4 file:py-2 file:px-4
+                            file:rounded-lg file:border-0
+                            file:text-sm file:font-semibold
+                            file:bg-red-50 file:text-red-700
+                            hover:file:bg-red-100">
+                        <progress id="video-upload-progress" value="0" max="100" class="w-full mt-2 hidden"></progress>
+                        <span id="video-upload-status" class="text-sm text-gray-600 mt-1"></span>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Qualifications/Certifications</label>
+                        <input type="text" id="profile-qualifications" class="w-full px-4 py-2 border border-gray-300 rounded-lg" placeholder="NASM, ACE, Boxing Coach Lvl 2">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Years of Experience</label>
+                        <input type="number" id="profile-experience" class="w-full px-4 py-2 border border-gray-300 rounded-lg" placeholder="5">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Charges per Session (₹)</label>
+                        <input type="number" id="profile-charges" class="w-full px-4 py-2 border border-gray-300 rounded-lg" placeholder="800">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Competitive Level</label>
+                        <select id="profile-level" class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white">
+                            <option value="amateur">Amateur</option>
+                            <option value="professional">Professional</option>
+                            <option value="national">National</option>
+                            <option value="international">International</option>
+                        </select>
+                    </div>
+                    
+                    <div class="md:col-span-2">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Location</label>
+                        <input type="text" id="profile-location" class="w-full px-4 py-2 border border-gray-300 rounded-lg" placeholder="Brooklyn, NY">
+                    </div>
+                    
+                    <div class="md:col-span-2">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Available Time Slots</label>
+                        <div class="flex items-center gap-4">
+                            <input type="time" id="profile-availableFrom" class="w-full px-4 py-2 border border-gray-300 rounded-lg">
+                            <span class="text-gray-600">to</span>
+                            <input type="time" id="profile-availableTo" class="w-full px-4 py-2 border border-gray-300 rounded-lg">
+                        </div>
+                    </div>
+
+                    <!-- NEW: Specialty Tags -->
+                    <div class="md:col-span-2">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Specialty Tags</label>
+                        <p class="text-xs text-gray-500 mb-2">Type a tag (e.g., Boxing) and press Enter.</p>
+                        <div id="tags-container" class="flex flex-wrap items-center p-2 border border-gray-300 rounded-lg bg-white">
+                            <input type="text" id="tags-input" class="flex-1 px-2 py-1 border-none focus:outline-none focus:ring-0" placeholder="Add tags...">
+                        </div>
+                        <div id="tags-display" class="mt-2">
+                            <!-- Tags will be injected here -->
+                        </div>
+                    </div>
+                </div>
+                
+                <button type="submit" class="w-full mt-6 bg-red-600 text-white py-3 rounded-lg font-semibold shadow-lg hover:bg-red-700">Save Profile</button>
+            </form>
+        </div>
+
+        <!-- ===== Trainer Detail View (for Clients) ===== --><div id="trainer-detail-view" class="hidden">
+            <button onclick="showView('browse-view')" class="mb-4 text-red-600 hover:text-red-800 font-medium">
+                <i class="fas fa-arrow-left mr-2"></i>Back to Browse
+            </button>
+            
+            <div class="bg-white rounded-lg shadow-xl overflow-hidden">
+                <!-- Profile Header --><div class="md:flex">
+                    <div class="md:flex-shrink-0">
+                        <img id="detail-img" class="h-48 w-full object-cover md:w-48" src="https://placehold.co/600x400/e2e8f0/94a3b8?text=Trainer" alt="Trainer profile">
+                    </div>
+                    <div class="p-8 w-full">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <h1 id="detail-name" class="text-3xl font-bold text-gray-900">Trainer Name</h1>
+                                <p id="detail-location" class="text-md text-gray-600 mt-1"><i class="fas fa-map-marker-alt mr-2"></i>Location</p>
+                            </div>
+                            <div class="text-right">
+                                <p class="text-3xl font-bold text-green-600">₹<span id="detail-charges">0</span></p>
+                                <p class="text-sm text-gray-600">per session</p>
+                            </div>
+                        </div>
+                        <div id="detail-rating" class="star-rating flex items-center mt-2">
+                            <!-- Stars injected by JS --><span id="detail-rating-avg" class="ml-2 text-gray-600 font-medium"></span>
+                            <span id="detail-rating-count" class="ml-1 text-gray-500 text-sm"></span>
+                        </div>
+                        <!-- NEW: Specialty Tags Display -->
+                        <div id="detail-tags" class="mt-4 flex flex-wrap">
+                            <!-- <span class="tag">Boxing</span> -->
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Profile Body --><div class="p-8 grid grid-cols-1 md:grid-cols-3 gap-8">
+                    <!-- Left Column (Info) --><div class="md:col-span-2">
+                        
+                        <!-- NEW: Trainer Video -->
+                        <div id="detail-video-container" class="hidden mb-8">
+                            <h3 class="text-xl font-semibold mb-4">Training Clip</h3>
+                            <video id="detail-video" class="w-full rounded-lg bg-black" controls>
+                                <source src="" type="video/mp4">
+                                Your browser does not support the video tag.
+                            </video>
+                        </div>
+
+                        <h3 class="text-xl font-semibold mb-4">About Me</h3>
+                        <div class="space-y-4">
+                            <div>
+                                <h4 class="font-medium text-gray-800">Qualifications</h4>
+                                <p id="detail-qualifications" class="text-gray-600"></p>
+                            </div>
+                            <div>
+                                <h4 class="font-medium text-gray-800">Experience</h4>
+                                <p id="detail-experience" class="text-gray-600"></p>
+                            </div>
+                            <div>
+                                <h4 class="font-medium text-gray-800">Competitive Level</h4>
+                                <p id="detail-level" class="text-gray-600 capitalize"></p>
+                            </div>
+                        </div>
+
+                        <!-- Reviews Section --><hr class="my-8">
+                        <h3 class="text-xl font-semibold mb-4">Reviews</h3>
+                        
+                        <!-- Review Form (Clients only) --><form id="review-form" class="mb-6 hidden">
+                            <h4 class="font-medium mb-2">Leave a Review</h4>
+                            <div class="mb-2">
+                                <label class="text-sm font-medium text-gray-700">Rating</label>
+                                <div class="flex space-x-1" id="review-stars">
+                                    <i class="far fa-star text-2xl text-gray-400 cursor-pointer" data-value="1"></i>
+                                    <i class="far fa-star text-2xl text-gray-400 cursor-pointer" data-value="2"></i>
+                                    <i class="far fa-star text-2xl text-gray-400 cursor-pointer" data-value="3"></i>
+                                    <i class="far fa-star text-2xl text-gray-400 cursor-pointer" data-value="4"></i>
+                                    <i class="far fa-star text-2xl text-gray-400 cursor-pointer" data-value="5"></i>
+                                </div>
+                                <input type="hidden" id="review-rating" value="0">
+                            </div>
+                            <div class="mb-2">
+                                <label for="review-comment" class="text-sm font-medium text-gray-700">Comment</label>
+                                <textarea id="review-comment" rows="3" class="w-full mt-1 px-4 py-2 border border-gray-300 rounded-lg" placeholder="Share your experience..."></textarea>
+                            </div>
+                            <button type="submit" class="bg-red-600 text-white px-6 py-2 rounded-lg font-medium hover:bg-red-700">Post Review</button>
+                        </form>
+                        
+                        <!-- Review List --><div id="review-list-container">
+                            <p id="no-reviews-msg" class="text-gray-500">No reviews yet.</p>
+                            <div id="review-list" class="space-y-4">
+                                <!-- Reviews injected by JS -->
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Right Column (Booking) --><div class="bg-gray-50 p-6 rounded-lg shadow-inner">
+                        <h3 class="text-xl font-semibold mb-4">Book a Session</h3>
+                        
+                        <!-- Date Picker --><div class="mb-4">
+                            <label for="booking-date" class="block text-sm font-medium text-gray-700 mb-1">Select a Date</label>
+                            <input type="date" id="booking-date" class="w-full px-4 py-2 border border-gray-300 rounded-lg">
+                        </div>
+                        
+                        <!-- Custom Time Picker --><div id="custom-time-slots">
+                            <p class="text-sm font-medium text-gray-700 text-left mb-2">Select a time:</p>
+                            <p class="text-xs text-gray-500 mb-2">Trainer is available from <span id="trainer-avail-from"></span> to <span id="trainer-avail-to"></span>.</p>
+                            <div class="flex items-center gap-4">
+                                <div>
+                                    <label for="booking-startTime" class="block text-xs font-medium text-gray-700 mb-1">Start Time</label>
+                                    <input type="time" id="booking-startTime" class="w-full px-4 py-2 border border-gray-300 rounded-lg">
+                                </div>
+                                <div>
+                                    <label for="booking-endTime" class="block text-xs font-medium text-gray-700 mb-1">End Time</label>
+                                    <input type="time" id="booking-endTime" class="w-full px-4 py-2 border border-gray-300 rounded-lg">
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Booking/Payment button --><button id="book-button" class="w-full mt-6 bg-green-600 text-white py-3 rounded-lg font-semibold shadow-lg hover:bg-green-700">Request Selected Slot</button>
+                        <p id="booking-status-message" class="text-sm text-center mt-2 text-gray-600"></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== Trainer Bookings View (for Trainers) ===== --><div id="trainer-bookings-view" class="hidden max-w-4xl mx-auto">
+            <h2 class="text-3xl font-bold text-gray-800 mb-6">Client Session Requests</h2>
+            
+            <div id="bookings-list-container">
+                <p id="no-bookings-msg" class="text-gray-600">No new booking requests.</p>
+                <div id="bookings-list" class="space-y-4 custom-scrollbar max-h-[70vh] overflow-y-auto pr-2">
+                    <!-- Booking requests will be injected here by JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== Client Training Log View (for Clients) ===== --><div id="client-log-view" class="hidden max-w-3xl mx-auto">
+            <h2 class="text-3xl font-bold text-gray-800 mb-6">My Training Log</h2>
+            
+            <!-- New Log Entry Form -->
+            <form id="log-form" class="bg-white p-6 rounded-lg shadow-md mb-8">
+                <h3 class="text-xl font-semibold mb-4">Add New Log Entry</h3>
+                <div class="mb-4">
+                    <label for="log-date" class="block text-sm font-medium text-gray-700 mb-1">Date</label>
+                    <input type="date" id="log-date" class="w-full px-4 py-2 border border-gray-300 rounded-lg" required>
+                </div>
+                <div class="mb-4">
+                    <label for="log-notes" class="block text-sm font-medium text-gray-700 mb-1">Notes</label>
+                    <textarea id="log-notes" rows="4" class="w-full px-4 py-2 border border-gray-300 rounded-lg" placeholder="What did you work on? (e.g., footwork, jab-cross combo...)" required></textarea>
+                </div>
+                <button type="submit" class="w-full bg-purple-600 text-white py-3 rounded-lg font-semibold shadow-lg hover:bg-purple-700">Save Log</button>
+            </form>
+
+            <!-- Past Log Entries -->
+            <h3 class="text-2xl font-bold text-gray-800 mb-4">Past Entries</h3>
+            <div id="log-list-container">
+                <p id="no-logs-msg" class="text-gray-600">You have no log entries yet.</p>
+                <div id="log-list" class="space-y-4 custom-scrollbar max-h-[50vh] overflow-y-auto pr-2">
+                    <!-- Log entries will be injected here by JS -->
+                </div>
+            </div>
+        </div>
+
+
+    </main>
+    
+    <!-- Message Toast --><div id="message-toast" class="hidden fixed bottom-10 right-10 px-6 py-3 rounded-lg shadow-xl text-white z-[60]">
+        <span id="message-text"></span>
+    </div>
+
+    <!-- Payment Modal --><div id="payment-modal" class="hidden fixed inset-0 bg-gray-900 bg-opacity-50 modal-backdrop flex items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-lg shadow-xl max-w-sm w-full">
+            <!-- Modal Header --><div class="flex justify-between items-center p-4 border-b">
+                <h3 class="text-xl font-semibold">Complete Your Payment</h3>
+                <button id="close-payment-modal" class="text-gray-400 hover:text-gray-600">
+                    <i class="fas fa-times text-2xl"></i>
+                </button>
+            </div>
+            <!-- Modal Body --><div class="p-6">
+                <div class="flex justify-between items-center mb-4">
+                    <span class="text-gray-600">Amount to Pay:</span>
+                    <span id="payment-amount" class="text-2xl font-bold text-gray-900">₹800</span>
+                </div>
+                
+                <div class="space-y-3">
+                    <p class="text-sm font-medium text-gray-700">Select a payment method:</p>
+                    
+                    <button class="payment-option-btn w-full flex items-center p-4 border rounded-lg hover:bg-gray-50">
+                        <img src="https://placehold.co/40x40/ffffff/000000?text=UPI" alt="UPI" class="w-8 h-8 mr-4">
+                        <span class="font-medium">Pay with UPI (GPay, PhonePe)</span>
+                    </button>
+                    
+                    <button class="payment-option-btn w-full flex items-center p-4 border rounded-lg hover:bg-gray-50">
+                        <i class="far fa-credit-card text-2xl text-blue-600 w-8 text-center mr-4"></i>
+                        <span class="font-medium">Credit / Debit Card</span>
+                    </button>
+                    
+                    <button class="payment-option-btn w-full flex items-center p-4 border rounded-lg hover:bg-gray-50">
+                        <i class="fas fa-university text-2xl text-indigo-600 w-8 text-center mr-4"></i>
+                        <span class="font-medium">Net Banking</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Firebase SDK --><script type="module">
+        // Import Firebase modules
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { 
+            getAuth, 
+            onAuthStateChanged,
+            createUserWithEmailAndPassword,
+            signInWithEmailAndPassword,
+            signOut
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { 
+            getFirestore, 
+            doc, 
+            getDoc, 
+            setDoc, 
+            updateDoc, 
+            addDoc, 
+            collection, 
+            query, 
+            where, 
+            getDocs,
+            onSnapshot, 
+            serverTimestamp
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        // NEW: Import Storage
+        import {
+            getStorage,
+            ref,
+            uploadBytesResumable,
+            getDownloadURL
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-storage.js";
+        import { setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // === GLOBAL VARS ===
+        let auth, db, app, storage, userId, userRole, userName; 
+        let currentSelectedTrainerId = null;
+        let currentReviewRating = 0;
+        let unsubscribeBookings = null; 
+        let clientBookingListener = null; 
+        let clientLogListener = null; // NEW: Listener for training log
+        let currentBookingForPayment = null; 
+        let specialtyTags = []; // NEW: For specialty tags
+
+        // === FIREBASE CONFIG & INIT ===
+        
+        // Your web app's Firebase configuration
+        const firebaseConfig = {
+          apiKey: "AIzaSyC-P9jxNclOzfGQnXS5sY6-3GfB2zoh8Bk",
+          authDomain: "kombatlink-f411d.firebaseapp.com",
+          projectId: "kombatlink-f411d",
+          storageBucket: "kombatlink-f411d.firebasestorage.app",
+          messagingSenderId: "1048647919373",
+          appId: "1:1048647919373:web:08e2bba1e8184f1e46b244",
+          measurementId: "G-LP3EL7YVT9"
+        };
+        // --- End of Firebase Config ---
+
+        const appId = firebaseConfig.projectId || 'kombatlink-demo';
+
+
+        try {
+            app = initializeApp(firebaseConfig);
+            db = getFirestore(app);
+            auth = getAuth(app);
+            storage = getStorage(app); // NEW: Initialize Storage
+            setLogLevel('debug'); 
+            console.log("Firebase initialized successfully.");
+
+            // === AUTH STATE LISTENER ===
+            onAuthStateChanged(auth, async (user) => {
+                // Clear all listeners on auth change
+                if (unsubscribeBookings) unsubscribeBookings();
+                if (clientBookingListener) clientBookingListener();
+                if (clientLogListener) clientLogListener();
+
+                unsubscribeBookings = null;
+                clientBookingListener = null;
+                clientLogListener = null;
+
+                if (user) {
+                    userId = user.uid;
+                    console.log("User is logged in:", userId);
+
+                    const userDoc = await getDoc(doc(db, usersCollectionPath, userId));
+                    if (userDoc.exists()) {
+                        const data = userDoc.data();
+                        userRole = data.role;
+                        userName = data.name; 
+
+                        if (!userRole) {
+                            console.error("User role is missing from database document.");
+                            showMessage("Login Error: Your account is missing a user 'role'. Please re-register.", true);
+                            await handleLogout(); 
+                        } else {
+                            console.log(`Found user document. Role: ${userRole} Name: ${userName}`);
+                            document.getElementById('user-greeting').textContent = userName || user.email;
+                            updateUIAfterAuth(); 
+                        }
+                    } else {
+                        if (!user.isAnonymous) {
+                             console.log("User doc not yet available. Waiting for role (likely during registration)...");
+                        } else {
+                             console.log("Anonymous user logged in.");
+                             updateUIAfterAuth(); 
+                        }
+                    }
+                } else {
+                    console.log("User is logged out.");
+                    userId = null;
+                    userRole = null;
+                    userName = null;
+                    updateUIAfterAuth();
+                }
+            });
+            
+        } catch (e) {
+            console.error("Error initializing Firebase: ", e);
+            showMessage("Error connecting to the application. Please refresh.", true);
+        }
+        
+        // === COLLECTION PATHS ===
+        const usersCollectionPath = `/artifacts/${appId}/public/data/users`;
+        const profilesCollectionPath = `/artifacts/${appId}/public/data/trainerProfiles`;
+        const reviewsCollectionPath = `/artifacts/${appId}/public/data/reviews`;
+        const bookingsCollectionPath = `/artifacts/${appId}/public/data/bookings`;
+        // NEW: Client Log Path (Private)
+        const getClientLogPath = () => `/artifacts/${appId}/users/${userId}/trainingLogs`;
+
+
+        // === CORE UI & HELPER FUNCTIONS ===
+        
+        const views = ['auth-view', 'browse-view', 'profile-edit-view', 'trainer-detail-view', 'trainer-bookings-view', 'client-log-view'];
+        
+        function showView(viewId) {
+            views.forEach(v => {
+                const el = document.getElementById(v);
+                if (el) el.classList.add('hidden');
+            });
+            const activeView = document.getElementById(viewId);
+            if (activeView) activeView.classList.remove('hidden');
+            else console.error(`View "${viewId}" not found.`);
+        }
+        window.showView = showView; // Attach to window for inline onclick
+        
+        function updateUIAfterAuth() {
+            if (userId && userRole) {
+                document.getElementById('user-info').classList.remove('hidden');
+                document.getElementById('auth-buttons').classList.add('hidden');
+                
+                document.getElementById('browse-button').classList.remove('hidden');
+                document.getElementById('profile-button').classList.remove('hidden');
+
+                if (userRole === 'trainer') {
+                    document.getElementById('bookings-button').classList.remove('hidden');
+                    document.getElementById('training-log-button').classList.add('hidden');
+                    listenForTrainerBookings();
+                } else { // client
+                    document.getElementById('bookings-button').classList.add('hidden');
+                    document.getElementById('training-log-button').classList.remove('hidden'); // Show log
+                    listenForClientBookingUpdates(); 
+                    listenForClientLogs(); // Start log listener
+                }
+
+                showView('browse-view');
+                fetchAndDisplayTrainers();
+
+            } else {
+                // User is logged out
+                document.getElementById('user-info').classList.add('hidden');
+                document.getElementById('auth-buttons').classList.remove('hidden');
+                document.getElementById('bookings-button').classList.add('hidden');
+                document.getElementById('profile-button').classList.add('hidden');
+                document.getElementById('training-log-button').classList.add('hidden');
+                showView('auth-view');
+            }
+        }
+        
+        function showMessage(message, isError = false) {
+            const toast = document.getElementById('message-toast');
+            const text = document.getElementById('message-text');
+            
+            text.textContent = message;
+            toast.classList.remove('hidden');
+            
+            if (isError) {
+                toast.classList.add('bg-red-600');
+                toast.classList.remove('bg-green-600');
+            } else {
+                toast.classList.add('bg-green-600');
+                toast.classList.remove('bg-red-600');
+            }
+            
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 5000); 
+        }
+
+        async function handleLogout() {
+            try {
+                if (unsubscribeBookings) unsubscribeBookings();
+                if (clientBookingListener) clientBookingListener();
+                if (clientLogListener) clientLogListener();
+
+                await signOut(auth);
+                showMessage("Logged out.");
+            } catch (error) {
+                console.error("Error signing out:", error);
+                showMessage("Error signing out.", true);
+            }
+        }
+        
+        // === AUTH LOGIC ===
+        let isLoginMode = true;
+        const authToggleButton = document.getElementById('auth-toggle-button');
+        const authToggleText = document.getElementById('auth-toggle-text');
+        const authTitle = document.getElementById('auth-title');
+        const authSubmitButton = document.getElementById('auth-submit-button');
+        const registerFields = document.getElementById('register-fields');
+
+        authToggleButton.addEventListener('click', () => {
+            isLoginMode = !isLoginMode;
+            if (isLoginMode) {
+                authTitle.textContent = "Welcome Back";
+                authSubmitButton.textContent = "Login";
+                authToggleText.textContent = "Don't have an account?";
+                authToggleButton.textContent = "Register";
+                registerFields.classList.add('hidden');
+            } else {
+                authTitle.textContent = "Create Your Account";
+                authSubmitButton.textContent = "Register";
+                authToggleText.textContent = "Already have an account?";
+                authToggleButton.textContent = "Login";
+                registerFields.classList.remove('hidden');
+            }
+        });
+        
+        document.getElementById('auth-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+
+            try {
+                if (isLoginMode) {
+                    await signInWithEmailAndPassword(auth, email, password);
+                    showMessage("Login successful!");
+                } else {
+                    const name = document.getElementById('name').value;
+                    const contactNumber = document.getElementById('contactNumber').value; 
+                    const role = document.querySelector('input[name="role"]:checked').value;
+                    if (!name || !contactNumber) { 
+                        showMessage("Please fill in all fields.", true);
+                        return;
+                    }
+
+                    const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+                    const user = userCredential.user;
+
+                    await setDoc(doc(db, usersCollectionPath, user.uid), {
+                        uid: user.uid,
+                        email: user.email,
+                        name: name,
+                        role: role,
+                        contactNumber: contactNumber 
+                    });
+                    
+                    if (role === 'trainer') {
+                        await setDoc(doc(db, profilesCollectionPath, user.uid), {
+                            name: name,
+                            email: email,
+                            contactNumber: contactNumber, 
+                            imageUrl: '',
+                            videoUrl: '', // NEW
+                            specialties: [], // NEW
+                            qualifications: '',
+                            experience: 0,
+                            charges: 800, 
+                            competitiveLevel: 'amateur',
+                            location: '',
+                            availableFrom: '05:00', 
+                            availableTo: '21:00', 
+                            avgRating: 0,
+                            numReviews: 0
+                        });
+                    }
+                    
+                    userId = user.uid;
+                    userRole = role;
+                    userName = name; 
+                    document.getElementById('user-greeting').textContent = userName; 
+                    updateUIAfterAuth();
+                    showMessage("Registration successful! You are now logged in.");
+                }
+            } catch (error) {
+                console.error("Auth error:", error);
+                showMessage(error.message, true);
+            }
+        });
+        
+        document.getElementById('logout-button').addEventListener('click', handleLogout);
+
+        // === UNIFIED PROFILE (Edit) ===
+        document.getElementById('profile-button').addEventListener('click', () => {
+            showView('profile-edit-view');
+            loadProfileForEdit();
+        });
+
+        async function loadProfileForEdit() {
+            if (!userId) return;
+            
+            const trainerFields = document.getElementById('trainer-fields');
+            specialtyTags = []; // Reset tags
+            
+            if (userRole === 'trainer') {
+                trainerFields.classList.remove('hidden');
+                
+                const docRef = doc(db, profilesCollectionPath, userId);
+                const docSnap = await getDoc(docRef);
+
+                if (docSnap.exists()) {
+                    const data = docSnap.data();
+                    document.getElementById('profile-name').value = data.name || '';
+                    document.getElementById('profile-contactNumber').value = data.contactNumber || '';
+                    document.getElementById('profile-imageUrl').value = data.imageUrl || '';
+                    document.getElementById('video-upload-status').textContent = data.videoUrl ? "Video uploaded." : "No video uploaded.";
+                    document.getElementById('profile-qualifications').value = data.qualifications || '';
+                    document.getElementById('profile-experience').value = data.experience || 0;
+                    document.getElementById('profile-charges').value = data.charges || 0;
+                    document.getElementById('profile-level').value = data.competitiveLevel || 'amateur';
+                    document.getElementById('profile-location').value = data.location || '';
+                    document.getElementById('profile-availableFrom').value = data.availableFrom || '05:00';
+                    document.getElementById('profile-availableTo').value = data.availableTo || '21:00';
+                    specialtyTags = data.specialties || [];
+                    renderTags();
+                }
+            } else {
+                trainerFields.classList.add('hidden');
+                const docRef = doc(db, usersCollectionPath, userId);
+                const docSnap = await getDoc(docRef);
+                if (docSnap.exists()) {
+                    const data = docSnap.data();
+                    document.getElementById('profile-name').value = data.name || '';
+                    document.getElementById('profile-contactNumber').value = data.contactNumber || '';
+                }
+            }
+        }
+        
+        document.getElementById('profile-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!userId) return;
+
+            const commonData = {
+                name: document.getElementById('profile-name').value,
+                contactNumber: document.getElementById('profile-contactNumber').value
+            };
+
+            try {
+                await updateDoc(doc(db, usersCollectionPath, userId), commonData);
+
+                if (userRole === 'trainer') {
+                    // This will be updated by the video upload function if a video is added
+                    const currentProfileSnap = await getDoc(doc(db, profilesCollectionPath, userId));
+                    const currentVideoUrl = currentProfileSnap.exists() ? currentProfileSnap.data().videoUrl : '';
+
+                    const profileData = {
+                        name: commonData.name, 
+                        contactNumber: commonData.contactNumber, 
+                        imageUrl: document.getElementById('profile-imageUrl').value,
+                        videoUrl: currentVideoUrl, // Preserve existing video URL unless changed
+                        specialties: specialtyTags, // Save tags
+                        qualifications: document.getElementById('profile-qualifications').value,
+                        experience: parseInt(document.getElementById('profile-experience').value) || 0,
+                        charges: parseInt(document.getElementById('profile-charges').value) || 0,
+                        competitiveLevel: document.getElementById('profile-level').value,
+                        location: document.getElementById('profile-location').value,
+                        availableFrom: document.getElementById('profile-availableFrom').value,
+                        availableTo: document.getElementById('profile-availableTo').value
+                    };
+                    await updateDoc(doc(db, profilesCollectionPath, userId), profileData);
+                }
+                
+                userName = commonData.name;
+                document.getElementById('user-greeting').textContent = userName;
+                
+                showMessage("Profile saved successfully!");
+                showView('browse-view'); 
+
+            } catch (error) {
+                console.error("Error saving profile:", error);
+                showMessage("Error saving profile.", true);
+            }
+        });
+
+        // === NEW: Specialty Tag Logic ===
+        const tagsInput = document.getElementById('tags-input');
+        const tagsDisplay = document.getElementById('tags-display');
+
+        tagsInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                const tagText = tagsInput.value.trim();
+                if (tagText && !specialtyTags.includes(tagText)) {
+                    specialtyTags.push(tagText);
+                    renderTags();
+                }
+                tagsInput.value = '';
+            }
+        });
+
+        function renderTags() {
+            tagsDisplay.innerHTML = '';
+            specialtyTags.forEach(tag => {
+                const tagEl = document.createElement('span');
+                tagEl.className = 'tag';
+                tagEl.textContent = tag;
+                const removeEl = document.createElement('span');
+                removeEl.className = 'tag-remove';
+                removeEl.textContent = 'x';
+                removeEl.onclick = () => {
+                    specialtyTags = specialtyTags.filter(t => t !== tag);
+                    renderTags();
+                };
+                tagEl.appendChild(removeEl);
+                tagsDisplay.appendChild(tagEl);
+            });
+        }
+
+        // === NEW: Video Upload Logic ===
+        const videoUploadInput = document.getElementById('profile-videoUpload');
+        const uploadProgress = document.getElementById('video-upload-progress');
+        const uploadStatus = document.getElementById('video-upload-status');
+
+        videoUploadInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            if (file.size > 10 * 1024 * 1024) { // 10MB limit
+                 showMessage("Video file is too large (Max 10MB).", true);
+                 videoUploadInput.value = '';
+                 return;
+            }
+
+            // Create a storage reference
+            const storageRef = ref(storage, `trainer_videos/${userId}/${file.name}`);
+            const uploadTask = uploadBytesResumable(storageRef, file);
+
+            uploadProgress.classList.remove('hidden');
+            uploadStatus.textContent = 'Uploading 0%';
+
+            uploadTask.on('state_changed', 
+                (snapshot) => {
+                    // Observe state change events
+                    const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
+                    uploadProgress.value = progress;
+                    uploadStatus.textContent = `Uploading ${Math.round(progress)}%`;
+                }, 
+                (error) => {
+                    // Handle unsuccessful uploads
+                    console.error("Upload failed:", error);
+                    showMessage("Video upload failed. Check storage rules.", true);
+                    uploadProgress.classList.add('hidden');
+                    uploadStatus.textContent = "Upload failed.";
+                }, 
+                () => {
+                    // Handle successful uploads on complete
+                    getDownloadURL(uploadTask.snapshot.ref).then(async (downloadURL) => {
+                        console.log('File available at', downloadURL);
+                        uploadProgress.classList.add('hidden');
+                        uploadStatus.textContent = "Video uploaded successfully!";
+                        
+                        // Save this URL to the trainer's profile
+                        try {
+                            await updateDoc(doc(db, profilesCollectionPath, userId), {
+                                videoUrl: downloadURL
+                            });
+                            showMessage("Video URL saved to profile.");
+                        } catch (e) {
+                            console.error("Error saving video URL:", e);
+                        }
+                    });
+                }
+            );
+        });
+
+        
+        // === BROWSE TRAINERS (Client) ===
+        document.getElementById('browse-button').addEventListener('click', () => {
+            showView('browse-view');
+            fetchAndDisplayTrainers();
+        });
+
+        document.getElementById('filter-button').addEventListener('click', fetchAndDisplayTrainers);
+
+        async function fetchAndDisplayTrainers() {
+            const grid = document.getElementById('trainer-grid');
+            grid.innerHTML = '<p id="no-trainers-msg" class="text-gray-600">Loading trainers...</p>';
+
+            const locationFilter = document.getElementById('filter-location').value.toLowerCase();
+            const levelFilter = document.getElementById('filter-level').value;
+            const specialtyFilter = document.getElementById('filter-specialty').value.trim(); // NEW
+
+            try {
+                let q;
+                // NEW: If specialty filter exists, use it. Otherwise, use base query.
+                if (specialtyFilter) {
+                    q = query(collection(db, profilesCollectionPath), where("specialties", "array-contains", specialtyFilter));
+                } else {
+                    q = query(collection(db, profilesCollectionPath));
+                }
+                
+                const querySnapshot = await getDocs(q);
+                
+                let trainers = [];
+                querySnapshot.forEach((doc) => {
+                    if (doc.id !== userId) {
+                         trainers.push({ id: doc.id, ...doc.data() });
+                    }
+                });
+
+                const allReviewsSnap = await getDocs(collection(db, reviewsCollectionPath));
+                const reviewsByTrainer = {};
+                allReviewsSnap.forEach(doc => {
+                    const review = doc.data();
+                    if (!reviewsByTrainer[review.trainerId]) {
+                        reviewsByTrainer[review.trainerId] = { total: 0, count: 0 };
+                    }
+                    reviewsByTrainer[review.trainerId].total += review.rating;
+                    reviewsByTrainer[review.trainerId].count += 1;
+                });
+
+                trainers.forEach(trainer => {
+                    const reviewData = reviewsByTrainer[trainer.id];
+                    trainer.avgRating = (reviewData && reviewData.count > 0) ? (reviewData.total / reviewData.count) : 0;
+                });
+                
+                const filteredTrainers = trainers.filter(t => {
+                    const locationMatch = !locationFilter || (t.location && t.location.toLowerCase().includes(locationFilter));
+                    const levelMatch = !levelFilter || (t.competitiveLevel && t.competitiveLevel === levelFilter);
+                    return locationMatch && levelMatch;
+                });
+
+                if (filteredTrainers.length === 0) {
+                    grid.innerHTML = '<p id="no-trainers-msg" class="text-gray-600">No trainers found matching your criteria.</p>';
+                    return;
+                }
+                
+                grid.innerHTML = ''; 
+                filteredTrainers.forEach(trainer => {
+                    grid.appendChild(createTrainerCard(trainer));
+                });
+
+            } catch (error) {
+                console.error("Error fetching trainers:", error);
+                if (error.code === 'failed-precondition') {
+                     grid.innerHTML = '<p id="no-trainers-msg" class="text-red-500">Error: This query requires a database index. Please create it in your Firebase console.</p>';
+                } else {
+                     grid.innerHTML = '<p id="no-trainers-msg" class="text-red-500">Error loading trainers.</p>';
+                }
+            }
+        }
+        
+        function createTrainerCard(trainer) {
+            const card = document.createElement('div');
+            card.className = "bg-white rounded-lg shadow-lg overflow-hidden transition transform hover:scale-105 cursor-pointer";
+            card.onclick = () => showTrainerDetails(trainer.id);
+            
+            const ratingStars = getStarRatingHTML(trainer.avgRating || 0);
+            
+            card.innerHTML = `
+                <img class="h-48 w-full object-cover" src="${trainer.imageUrl || 'https://placehold.co/600x400/e2e8f0/94a3b8?text=Trainer'}" alt="${trainer.name}">
+                <div class="p-6">
+                    <h3 class="text-xl font-bold text-gray-800 mb-1">${trainer.name}</h3>
+                    <p class="text-sm text-gray-600 mb-2"><i class="fas fa-map-marker-alt mr-1"></i> ${trainer.location || 'Not specified'}</p>
+                    <div class="star-rating flex items-center mb-3">
+                        ${ratingStars}
+                        <span class="ml-2 text-sm text-gray-500">${(trainer.avgRating || 0).toFixed(1)}</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-lg font-bold text-green-600">₹${trainer.charges}/session</span>
+                        <span class="text-xs bg-red-100 text-red-800 font-medium px-3 py-1 rounded-full capitalize">${trainer.competitiveLevel}</span>
+                    </div>
+                </div>
+            `;
+            return card;
+        }
+
+        function getStarRatingHTML(rating) {
+            let stars = '';
+            for (let i = 1; i <= 5; i++) {
+                if (i <= rating) {
+                    stars += '<i class="fas fa-star text-yellow-400"></i>';
+                } else if (i - 0.5 <= rating) {
+                    stars += '<i class="fas fa-star-half-alt text-yellow-400"></i>';
+                } else {
+                    stars += '<i class="far fa-star text-yellow-400"></i>'; 
+                }
+            }
+            return stars;
+        }
+
+        // === TRAINER DETAIL (Client) ===
+        function setMinDate() {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('booking-date').setAttribute('min', today);
+            document.getElementById('booking-date').value = today;
+        }
+
+        document.getElementById('booking-date').addEventListener('change', () => {
+            checkExistingBookingStatus(currentSelectedTrainerId);
+        });
+        
+        async function showTrainerDetails(trainerId) {
+            currentSelectedTrainerId = trainerId;
+            currentBookingForPayment = null; 
+            showView('trainer-detail-view');
+            document.getElementById('booking-status-message').textContent = ''; 
+            setMinDate(); 
+
+            const reviewForm = document.getElementById('review-form');
+            if (userRole === 'client') {
+                reviewForm.classList.remove('hidden');
+            } else {
+                reviewForm.classList.add('hidden');
+            }
+            
+            // Hide video/tags by default
+            document.getElementById('detail-video-container').classList.add('hidden');
+            document.getElementById('detail-tags').innerHTML = '';
+
+            try {
+                const docRef = doc(db, profilesCollectionPath, trainerId);
+                const docSnap = await getDoc(docRef);
+                
+                if (docSnap.exists()) {
+                    const data = docSnap.data();
+                    document.getElementById('detail-img').src = data.imageUrl || 'https://placehold.co/600x400/e2e8f0/94a3b8?text=Trainer';
+                    document.getElementById('detail-name').textContent = data.name;
+                    document.getElementById('detail-location').innerHTML = `<i class="fas fa-map-marker-alt mr-2"></i>${data.location || 'Not specified'}`;
+                    document.getElementById('detail-charges').textContent = data.charges;
+                    document.getElementById('detail-qualifications').textContent = data.qualifications || 'N/A';
+                    document.getElementById('detail-experience').textContent = `${data.experience} years`;
+                    document.getElementById('detail-level').textContent = data.competitiveLevel;
+                    
+                    // Show video
+                    if(data.videoUrl) {
+                        document.getElementById('detail-video-container').classList.remove('hidden');
+                        document.getElementById('detail-video').src = data.videoUrl;
+                    }
+                    
+                    // Show tags
+                    if(data.specialties && data.specialties.length > 0) {
+                        data.specialties.forEach(tag => {
+                            const tagEl = document.createElement('span');
+                            tagEl.className = 'tag';
+                            tagEl.textContent = tag;
+                            document.getElementById('detail-tags').appendChild(tagEl);
+                        });
+                    }
+                    
+                    const fromTime = data.availableFrom || '05:00';
+                    const toTime = data.availableTo || '21:00';
+                    document.getElementById('trainer-avail-from').textContent = formatTime(fromTime);
+                    document.getElementById('trainer-avail-to').textContent = formatTime(toTime);
+                    document.getElementById('booking-startTime').value = fromTime;
+                    document.getElementById('booking-endTime').value = new Date(new Date("1970-01-01T" + fromTime).getTime() + 60*60000).toTimeString().substring(0,5); 
+                    
+                    await checkExistingBookingStatus(trainerId);
+                } else {
+                    showMessage("Trainer profile not found.", true);
+                    showView('browse-view');
+                }
+                
+                await fetchAndDisplayReviews(trainerId);
+
+            } catch (error) {
+                console.error("Error fetching trainer details:", error);
+                if (error.code === 'permission-denied') {
+                     showMessage("Error: Permission denied. Your security rules may be blocking this.", true);
+                } else {
+                     showMessage("Error loading trainer details.", true);
+                }
+            }
+        }
+        
+        async function checkExistingBookingStatus(trainerId) {
+            if (userRole !== 'client' || !trainerId || !userId) return;
+            
+            const bookingDate = document.getElementById('booking-date').value;
+            const bookButton = document.getElementById('book-button');
+            const bookingStatusMessage = document.getElementById('booking-status-message');
+            
+            // This complex query requires an index.
+            // We will do a simpler query and filter in JS.
+            const q = query(collection(db, bookingsCollectionPath), 
+                            where("clientId", "==", userId), 
+                            where("trainerId", "==", trainerId)
+                           );
+            
+            const bookingSnap = await getDocs(q);
+            let bookingForDate = null;
+            
+            bookingSnap.forEach(doc => {
+                const booking = doc.data();
+                if (booking.bookingDate === bookingDate && booking.status !== 'rejected') {
+                    bookingForDate = { id: doc.id, ...booking };
+                }
+            });
+
+            currentBookingForPayment = null; 
+            
+            if (bookingForDate) {
+                switch (bookingForDate.status) {
+                    case 'pending':
+                        bookButton.textContent = "Request Pending...";
+                        bookButton.disabled = true;
+                        bookButton.className = "w-full mt-6 bg-gray-400 text-white py-3 rounded-lg font-semibold cursor-not-allowed";
+                        bookingStatusMessage.textContent = 'You have a pending request for this date.';
+                        break;
+                    case 'accepted': 
+                        currentBookingForPayment = bookingForDate.id; 
+                        const charges = document.getElementById('detail-charges').textContent;
+                        bookButton.textContent = `Pay ₹${charges} to Confirm`;
+                        bookButton.disabled = false;
+                        bookButton.className = "w-full mt-6 bg-yellow-500 hover:bg-yellow-600 text-white py-3 rounded-lg font-semibold shadow-lg";
+                        bookingStatusMessage.textContent = 'Your request was accepted! Please pay to confirm.';
+                        break;
+                    case 'confirmed':
+                        bookButton.textContent = "Session Confirmed";
+                        bookButton.disabled = true;
+                        bookButton.className = "w-full mt-6 bg-blue-600 text-white py-3 rounded-lg font-semibold cursor-not-allowed";
+                        bookingStatusMessage.textContent = 'This session is confirmed. See you there!';
+                        break;
+                }
+            } else {
+                // No booking for this date, allow new request
+                bookButton.textContent = "Request Selected Slot";
+                bookButton.disabled = false;
+                bookButton.className = "w-full mt-6 bg-green-600 hover:bg-green-700 text-white py-3 rounded-lg font-semibold shadow-lg";
+                bookingStatusMessage.textContent = '';
+            }
+        }
+        
+        function formatTime(timeStr) {
+            if (!timeStr) return "N/A";
+            try {
+                const [hours, minutes] = timeStr.split(':');
+                const h = parseInt(hours);
+                const ampm = h >= 12 ? 'PM' : 'AM';
+                const h12 = h % 12 || 12; 
+                return `${h12.toString().padStart(2, '0')}:${minutes} ${ampm}`;
+            } catch (e) {
+                return "Invalid Time";
+            }
+        }
+        
+        // === REVIEWS LOGIC ===
+        async function fetchAndDisplayReviews(trainerId) {
+            const reviewList = document.getElementById('review-list');
+            const noReviewsMsg = document.getElementById('no-reviews-msg');
+            const ratingDiv = document.getElementById('detail-rating');
+            
+            if(noReviewsMsg) noReviewsMsg.classList.add('hidden');
+            reviewList.innerHTML = ''; 
+
+            const q = query(collection(db, reviewsCollectionPath), where("trainerId", "==", trainerId));
+            const querySnapshot = await getDocs(q);
+            
+            let reviews = [];
+            let totalRating = 0;
+            querySnapshot.forEach((doc) => {
+                reviews.push(doc.data());
+                totalRating += doc.data().rating;
+            });
+            
+            const avgRating = reviews.length > 0 ? totalRating / reviews.length : 0;
+            const numReviews = reviews.length;
+            ratingDiv.innerHTML = getStarRatingHTML(avgRating);
+            ratingDiv.innerHTML += `
+                <span id="detail-rating-avg" class="ml-2 text-gray-600 font-medium">${avgRating.toFixed(1)}</span>
+                <span id="detail-rating-count" class="ml-1 text-gray-500 text-sm">(${numReviews} reviews)</span>
+            `;
+            
+            // PERMISSION FIX: No longer trying to update trainer profile from client side
+            
+            if (reviews.length > 0) {
+                reviews.sort((a,b) => (b.createdAt?.toDate() || 0) - (a.createdAt?.toDate() || 0)); 
+                reviews.forEach(review => {
+                    const reviewEl = document.createElement('div');
+                    reviewEl.className = "border-t border-gray-200 pt-4";
+                    reviewEl.innerHTML = `
+                        <div class="flex justify-between items-center">
+                            <span class="font-semibold text-gray-800">${review.clientName}</span>
+                            <div class="star-rating">${getStarRatingHTML(review.rating)}</div>
+                        </div>
+                        <p class="text-gray-600 mt-2">${review.comment}</p>
+                        <p class="text-xs text-gray-400 mt-1">${review.createdAt ? new Date(review.createdAt.toDate()).toLocaleDateString() : ''}</p>
+                    `;
+                    reviewList.appendChild(reviewEl);
+                });
+            } else {
+                 if(noReviewsMsg) noReviewsMsg.classList.remove('hidden'); 
+            }
+        }
+
+        // Star rating input logic
+        const reviewStars = document.getElementById('review-stars');
+        reviewStars.addEventListener('click', (e) => {
+            if (e.target.tagName === 'I') {
+                currentReviewRating = parseInt(e.target.dataset.value);
+                updateReviewStars();
+            }
+        });
+        reviewStars.addEventListener('mouseover', (e) => {
+            if (e.target.tagName === 'I') {
+                const hoverValue = parseInt(e.target.dataset.value);
+                Array.from(reviewStars.children).forEach(star => {
+                    star.classList.toggle('fas', star.dataset.value <= hoverValue);
+                    star.classList.toggle('far', star.dataset.value > hoverValue);
+                    star.classList.toggle('text-yellow-400', star.dataset.value <= hoverValue);
+                    star.classList.toggle('text-gray-400', star.dataset.value > hoverValue);
+                });
+            }
+        });
+        reviewStars.addEventListener('mouseout', updateReviewStars);
+
+        function updateReviewStars() {
+            Array.from(reviewStars.children).forEach(star => {
+                star.classList.toggle('fas', star.dataset.value <= currentReviewRating);
+                star.classList.toggle('far', star.dataset.value > currentReviewRating);
+                star.classList.toggle('text-yellow-400', star.dataset.value <= currentReviewRating);
+                star.classList.toggle('text-gray-400', star.dataset.value > currentReviewRating);
+            });
+        }
+        
+        document.getElementById('review-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const comment = document.getElementById('review-comment').value;
+            
+            if (currentReviewRating === 0) {
+                showMessage("Please select a rating.", true);
+                return;
+            }
+            if (!comment) {
+                showMessage("Please leave a comment.", true);
+                return;
+            }
+            if (!userId || !currentSelectedTrainerId) {
+                showMessage("You must be logged in to leave a review.", true);
+                return;
+            }
+            
+            const userDoc = await getDoc(doc(db, usersCollectionPath, userId));
+            const clientName = userDoc.exists() ? userDoc.data().name : 'Anonymous Client';
+
+            try {
+                await addDoc(collection(db, reviewsCollectionPath), {
+                    trainerId: currentSelectedTrainerId,
+                    clientId: userId,
+                    clientName: clientName,
+                    rating: currentReviewRating,
+                    comment: comment,
+                    createdAt: serverTimestamp()
+                });
+                
+                showMessage("Review posted!");
+                document.getElementById('review-comment').value = '';
+                currentReviewRating = 0;
+                updateReviewStars();
+                await fetchAndDisplayReviews(currentSelectedTrainerId);
+                
+            } catch (error) {
+                console.error("Error posting review:", error);
+                showMessage("Error posting review. Check permissions.", true);
+            }
+        });
+        
+        // === BOOKING LOGIC (Client) ===
+        document.getElementById('book-button').addEventListener('click', async () => {
+            if (!userId || userRole !== 'client') {
+                showMessage("You must be logged in as a client to request a session.", true);
+                return;
+            }
+            if (!currentSelectedTrainerId) {
+                showMessage("No trainer selected.", true);
+                return;
+            }
+
+            const bookButton = document.getElementById('book-button');
+            
+            // --- PAYMENT SIMULATION ---
+            if (currentBookingForPayment) {
+                const paymentAmount = document.getElementById('detail-charges').textContent;
+                document.getElementById('payment-amount').textContent = `₹${paymentAmount}`;
+                document.getElementById('payment-modal').classList.remove('hidden');
+                return; 
+            }
+            // --- END PAYMENT SIMULATION ---
+            
+            
+            // --- CREATE NEW BOOKING REQUEST ---
+            const bookingDate = document.getElementById('booking-date').value;
+            const startTime = document.getElementById('booking-startTime').value;
+            const endTime = document.getElementById('booking-endTime').value;
+            
+            if (!bookingDate || !startTime || !endTime) {
+                showMessage("Please select a date, start time, and end time.", true);
+                return;
+            }
+            
+            const requestedSlot = `${formatTime(startTime)} - ${formatTime(endTime)}`;
+            
+            try {
+                const trainerProfileDoc = await getDoc(doc(db, profilesCollectionPath, currentSelectedTrainerId));
+                const trainerData = trainerProfileDoc.data();
+                const trainerName = trainerData.name || 'Selected Trainer';
+
+                const clientDoc = await getDoc(doc(db, usersCollectionPath, userId));
+                const clientData = clientDoc.data();
+                const clientName = clientData.name || 'Client';
+                const clientEmail = auth.currentUser.email;
+                const clientContactNumber = clientData.contactNumber || "N/A";
+                const charge = trainerData.charges || 0;
+
+                await addDoc(collection(db, bookingsCollectionPath), {
+                    trainerId: currentSelectedTrainerId,
+                    trainerName: trainerName,
+                    clientId: userId,
+                    clientName: clientName,
+                    clientEmail: clientEmail,
+                    clientContactNumber: clientContactNumber, 
+                    charge: charge,
+                    status: "pending", 
+                    bookingDate: bookingDate,
+                    slot: requestedSlot,
+                    bookedAt: serverTimestamp()
+                });
+                
+                showMessage(`Your session request has been sent to ${trainerName}.`, false);
+                await checkExistingBookingStatus(currentSelectedTrainerId); 
+
+            } catch (error) {
+                console.error("Error booking session:", error.code, error.message);
+                if (error.code === 'permission-denied') {
+                    showMessage("Error: Booking permission denied. Please ensure your account has the 'client' role in the database.", true);
+                } else if (error.code === 'invalid-argument') {
+                     showMessage("Error: Invalid data. Please ensure your account has a contact number.", true);
+                }
+                else {
+                    showMessage("Error sending session request. Please try again.", true);
+                }
+            }
+        });
+
+        // --- Payment Modal Logic ---
+        const paymentModal = document.getElementById('payment-modal');
+        const closePaymentModalBtn = document.getElementById('close-payment-modal');
+        const paymentOptionBtns = document.querySelectorAll('.payment-option-btn');
+
+        closePaymentModalBtn.addEventListener('click', () => {
+            paymentModal.classList.add('hidden');
+        });
+
+        paymentOptionBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                paymentModal.classList.add('hidden'); 
+                const bookButton = document.getElementById('book-button');
+                bookButton.disabled = true;
+                bookButton.textContent = "Processing Payment...";
+
+                setTimeout(async () => {
+                    try {
+                        if (!currentBookingForPayment) throw new Error("No booking ID found for payment.");
+                        
+                        await updateDoc(doc(db, bookingsCollectionPath, currentBookingForPayment), {
+                            status: "confirmed" 
+                        });
+                        
+                        await checkExistingBookingStatus(currentSelectedTrainerId); 
+                    } catch (error) {
+                        console.error("Error confirming payment:", error);
+                        showMessage("Error confirming payment. Check permissions.", true);
+                        bookButton.disabled = false; 
+                        bookButton.textContent = `Pay ₹${document.getElementById('detail-charges').textContent} to Confirm`;
+                    }
+                }, 2000); 
+            });
+        });
+        // --- End Payment Modal Logic ---
+
+
+        // === TRAINER BOOKINGS LOGIC (Trainer) ===
+        document.getElementById('bookings-button').addEventListener('click', () => {
+            showView('trainer-bookings-view');
+        });
+
+        function listenForTrainerBookings() {
+            if (!userId || userRole !== 'trainer') return;
+            
+            const bookingsList = document.getElementById('bookings-list');
+            const noBookingsMsg = document.getElementById('no-bookings-msg');
+            if (!bookingsList || !noBookingsMsg) {
+                console.warn("Bookings view not ready. Listener will attach when view is shown.");
+                return; 
+            }
+
+            const q = query(
+                collection(db, bookingsCollectionPath),
+                where("trainerId", "==", userId)
+            );
+
+            if (unsubscribeBookings) unsubscribeBookings();
+
+            unsubscribeBookings = onSnapshot(q, (snapshot) => {
+                bookingsList.innerHTML = ''; 
+                noBookingsMsg.classList.add('hidden');
+
+                if (snapshot.empty) {
+                    noBookingsMsg.classList.remove('hidden');
+                    return;
+                }
+                
+                let allBookings = [];
+                snapshot.forEach((doc) => {
+                    allBookings.push({ id: doc.id, ...doc.data() });
+                });
+
+                allBookings.sort((a, b) => {
+                    if (a.status === 'pending' && b.status !== 'pending') return -1;
+                    if (a.status !== 'pending' && b.status === 'pending') return 1;
+                    return (b.bookedAt?.toDate() || 0) - (a.bookedAt?.toDate() || 0); 
+                });
+
+                allBookings.forEach(booking => {
+                    const bookingCard = createBookingCard(booking);
+                    bookingsList.appendChild(bookingCard);
+                });
+
+            }, (error) => {
+                console.error("Error listening for trainer bookings:", error);
+                showMessage("Error loading bookings.", true);
+            });
+        }
+
+        function createBookingCard(booking) {
+            const card = document.createElement('div');
+            card.id = `booking-${booking.id}`;
+            card.className = "bg-white p-6 rounded-lg shadow-md";
+
+            let statusColor = '';
+            let statusText = '';
+            let actionButtons = '';
+            let clientDetails = '';
+
+            switch (booking.status) {
+                case 'pending':
+                    statusColor = 'text-yellow-600 bg-yellow-100';
+                    statusText = 'Pending Approval';
+                    actionButtons = `
+                        <button class="bg-green-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-green-700 mr-2" onclick="handleBookingAction('${booking.id}', 'accepted')">Accept</button>
+                        <button class="bg-red-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-red-700" onclick="handleBookingAction('${booking.id}', 'rejected')">Reject</button>
+                    `;
+                    break;
+                case 'accepted': 
+                    statusColor = 'text-blue-600 bg-blue-100';
+                    statusText = 'Awaiting Payment';
+                    break;
+                case 'confirmed':
+                    statusColor = 'text-green-600 bg-green-100';
+                    statusText = 'Confirmed & Paid';
+                    break;
+                case 'rejected':
+                    statusColor = 'text-red-600 bg-red-100';
+                    statusText = 'Rejected';
+                    break;
+                default:
+                    statusColor = 'text-gray-600 bg-gray-100';
+                    statusText = 'Unknown Status';
+            }
+            
+            clientDetails = `
+                <p class="text-gray-600 text-sm mt-2">Client Email: <span class="font-medium">${booking.clientEmail}</span></p>
+                <p class="text-gray-600 text-sm">Client Contact: <span class="font-medium">${booking.clientContactNumber}</span></p>
+                <p class="text-gray-600 text-sm">Client Image: <img src="https://placehold.co/50x50/e2e8f0/94a3b8?text=Client" alt="Client Image" class="inline-block h-10 w-10 rounded-full ml-2"></p>
+            `;
+
+            card.innerHTML = `
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-xl font-bold text-gray-800">Request from ${booking.clientName}</h3>
+                    <span class="px-3 py-1 rounded-full text-xs font-semibold ${statusColor}">${statusText}</span>
+                </div>
+                <p class="text-gray-700 mb-2">Requested for Date: <span class="font-medium">${booking.bookingDate || 'N/A'}</span></p>
+                <p class="text-gray-700 mb-2">Requested Slot: <span class="font-medium">${booking.slot || 'N/A'}</span></p>
+                <p class="text-gray-700 mb-2">Charge: <span class="font-medium">₹${booking.charge || 'N/A'}</span></p>
+                ${clientDetails}
+                <div class="mt-4">
+                    ${actionButtons}
+                </div>
+            `;
+            return card;
+        }
+
+        window.handleBookingAction = async (bookingId, status) => {
+            try {
+                const bookingDoc = await getDoc(doc(db, bookingsCollectionPath, bookingId));
+                if (!bookingDoc.exists()) throw new Error("Booking not found");
+                
+                const trainerDoc = await getDoc(doc(db, profilesCollectionPath, userId));
+                const trainerData = trainerDoc.exists() ? trainerDoc.data() : {};
+                
+                await updateDoc(doc(db, bookingsCollectionPath, bookingId), {
+                    status: status,
+                    trainerResponseAt: serverTimestamp(),
+                    trainerEmail: trainerData.email || auth.currentUser.email,
+                    trainerContactNumber: trainerData.contactNumber || "N/A" 
+                });
+                showMessage(`Booking ${status}.`);
+            } catch (error) {
+                console.error(`Error updating booking status to ${status}:`, error);
+                showMessage(`Error updating booking status.`, true);
+            }
+        };
+
+        // Client-side listener for booking status changes
+        async function listenForClientBookingUpdates() {
+            if (!userId || userRole !== 'client') return;
+            
+            if (clientBookingListener) clientBookingListener(); 
+
+            const q = query(
+                collection(db, bookingsCollectionPath),
+                where("clientId", "==", userId)
+            );
+
+            clientBookingListener = onSnapshot(q, (snapshot) => {
+                snapshot.docChanges().forEach(async (change) => {
+                    if (change.type === 'added' || change.type === 'modified') {
+                        const booking = { id: change.doc.id, ...change.doc.data() };
+                        
+                        if (currentSelectedTrainerId === booking.trainerId) {
+                           await checkExistingBookingStatus(currentSelectedTrainerId); // Refresh button
+                        } 
+                        
+                        if (change.type === 'modified') {
+                           if (booking.status === 'accepted') {
+                                showMessage(`Your request with ${booking.trainerName} was accepted! Please pay to confirm.`, false);
+                            } else if (booking.status === 'rejected') {
+                                showMessage(`Your request with ${booking.trainerName} has been rejected.`, true);
+                            } else if (booking.status === 'confirmed') {
+                                // This is the motivational message!
+                                showMessage(`Your session with ${booking.trainerName} is confirmed! Get hydrated and ready to train!`, false);
+                            }
+                        }
+                    }
+                });
+            }, (error) => {
+                console.error("Error listening for client booking updates:", error);
+                // Don't show a toast, as this listener is often in the background
+            });
+        }
+        
+        // === NEW: Client Training Log ===
+        document.getElementById('training-log-button').addEventListener('click', () => {
+            showView('client-log-view');
+            // Listener is already active from updateUIAfterAuth
+        });
+
+        // Save new log entry
+        document.getElementById('log-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const logDate = document.getElementById('log-date').value;
+            const logNotes = document.getElementById('log-notes').value;
+
+            if (!logDate || !logNotes) {
+                showMessage("Please fill in all log fields.", true);
+                return;
+            }
+
+            try {
+                await addDoc(collection(db, getClientLogPath()), {
+                    date: logDate,
+                    notes: logNotes,
+                    createdAt: serverTimestamp()
+                });
+                showMessage("Log entry saved!");
+                document.getElementById('log-form').reset();
+                // The onSnapshot listener will automatically update the UI
+            } catch (error) {
+                console.error("Error saving log entry:", error);
+                showMessage("Error saving log. Check permissions.", true);
+            }
+        });
+
+        // Listen for log entries
+        function listenForClientLogs() {
+            if (!userId || userRole !== 'client') return;
+
+            const logList = document.getElementById('log-list');
+            const noLogsMsg = document.getElementById('no-logs-msg');
+            if (!logList || !noLogsMsg) return;
+
+            if (clientLogListener) clientLogListener(); // Unsubscribe old
+
+            const q = query(collection(db, getClientLogPath()));
+            
+            clientLogListener = onSnapshot(q, (snapshot) => {
+                logList.innerHTML = '';
+                noLogsMsg.classList.add('hidden');
+
+                if (snapshot.empty) {
+                    noLogsMsg.classList.remove('hidden');
+                    return;
+                }
+
+                let logs = [];
+                snapshot.forEach(doc => logs.push(doc.data()));
+
+                logs.sort((a,b) => new Date(b.date) - new Date(a.date)); // Sort by date, newest first
+
+                logs.forEach(log => {
+                    const logEl = document.createElement('div');
+                    logEl.className = "bg-white p-4 rounded-lg shadow";
+                    logEl.innerHTML = `
+                        <p class="font-semibold text-gray-800">${new Date(log.date).toLocaleDateString()}</p>
+                        <p class="text-gray-600 mt-2 whitespace-pre-wrap">${log.notes}</p>
+                    `;
+                    logList.appendChild(logEl);
+                });
+
+            }, (error) => {
+                console.error("Error listening for logs:", error);
+                if (error.code === 'permission-denied') {
+                    noLogsMsg.textContent = "Error: Could not load logs (permission denied).";
+                    noLogsMsg.classList.remove('hidden');
+                }
+            });
+        }
+
+    </script>
+</body>
+</html>
+
